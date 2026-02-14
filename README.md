@@ -1,14 +1,14 @@
-# oneshotteamspeak
+# teamspeak1shot
 
 **Deploy a self-hosted TeamSpeak 6 server in one command.** Automated Docker setup with firewall, auto-restart, and optional MariaDB for production use.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/loponai/oneshotteamspeak/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/loponai/teamspeak1shot/main/install.sh | sudo bash
 ```
 
 > **Prefer to review first?** Download, inspect, then run:
 > ```bash
-> wget https://raw.githubusercontent.com/loponai/oneshotteamspeak/main/install.sh
+> wget https://raw.githubusercontent.com/loponai/teamspeak1shot/main/install.sh
 > less install.sh
 > sudo bash install.sh
 > ```
@@ -71,7 +71,7 @@ systemctl mask --now nginx
 ### Step 3: Run the installer
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/loponai/oneshotteamspeak/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/loponai/teamspeak1shot/main/install.sh | sudo bash
 ```
 
 You'll be asked for:
