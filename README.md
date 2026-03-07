@@ -15,58 +15,45 @@ curl -fsSL https://raw.githubusercontent.com/loponai/teamspeak1shot/main/install
 
 ---
 
-## Quick Start (Scala Hosting)
+## Quick Start
 
-We recommend [Scala Hosting](https://scala.tomspark.tech/) because their self-managed VPS gives you **full root access** out of the box — which is required for our Docker, firewall, and server configurations. KVM virtualization means Docker runs natively with zero issues.
+You need a server (VPS, home PC, or any machine) running Linux with full root access. For private friend groups, you can host at home for free with Tailscale (see [Home Hosting with Tailscale](#home-hosting-with-tailscale) below). A VPS is only needed for public-facing servers.
 
-### Step 1: Get a VPS
+### Step 1: Get a Server
 
-1. Go to [Scala Hosting Self-Managed VPS](https://scala.tomspark.tech/) — make sure you're on the **Self-Managed** (unmanaged) plans, not the Managed ones
-2. Pick **Build #1** (2 cores, 4GB RAM, 50GB NVMe) — $19.95/mo, plenty for a TeamSpeak server (even the max 32 beta slots barely use resources)
-3. Under **OS**, select **Rocky Linux 10** (the one **without** SPanel) — this gives you a clean server with nothing to disable later. If you accidentally picked "Rocky Linux 10 with SPanel", see Step 2 to disable it
-4. Choose the data center location **closest to your users** for lowest voice latency
-5. Complete checkout and wait for your welcome email with your server IP and root password
+1. Provision a server running **Rocky Linux 8+**, **Ubuntu 22.04+**, or **Debian 12+** with full root access
+2. TeamSpeak is lightweight — 1 GB RAM is plenty (even the max 32 beta slots barely use resources)
+3. Choose a location **closest to your users** for lowest voice latency
 
-### Step 2: SSH in (and disable SPanel if needed)
+### Step 2: SSH in
 
-SSH is how you remotely control your server from a terminal. You type commands on your computer and they run on the VPS.
+SSH is how you remotely control your server from a terminal. You type commands on your computer and they run on the server.
+
+> **Running on your own machine?** If you're hosting on a local PC, you don't need SSH — just open a terminal directly on that machine and skip to Step 3.
 
 **On Mac/Linux:** Open Terminal (it's built in).
 
 **On Windows:** Open **PowerShell** (search for it in the Start menu) or install [Windows Terminal](https://aka.ms/terminal) from the Microsoft Store.
 
-Then connect to your server. Scala uses **port 6543** for SSH (not the default 22):
+Then connect to your server:
 
 ```bash
-ssh root@YOUR_SERVER_IP -p 6543
+ssh root@YOUR_SERVER_IP
 ```
 
-Replace `YOUR_SERVER_IP` with the IP from your Scala welcome email (e.g. `ssh root@142.248.180.64 -p 6543`).
-
-> **Getting "Connection refused"?** If port 6543 doesn't work, try without `-p 6543` (some Scala plans use the default port 22). Check your welcome email for the correct SSH port.
+Replace `YOUR_SERVER_IP` with your server's IP address (e.g. `ssh root@142.248.180.64`). If your provider uses a non-standard SSH port, add `-p PORT_NUMBER`.
 
 - It will ask "Are you sure you want to continue connecting?" — type `yes` and press Enter
-- Enter the **root password** from your Scala welcome email
+- Enter the **root password** from your provider's welcome email
   - **The screen will stay completely blank as you type or paste** — no dots, no stars, nothing. This is normal! Just paste your password and press Enter. It's there, you just can't see it.
 
 Once you're in, you'll see a command prompt on your server.
 
-**Change your root password immediately** (the one from the email was sent in plaintext):
+**Change your root password immediately** if it was sent to you in plaintext:
 
 ```bash
 passwd
 ```
-
-**If you picked "Rocky Linux 10" (without SPanel) in Step 1**, you're good — skip straight to Step 3.
-
-**If you picked "Rocky Linux 10 with SPanel"**, disable SPanel's web server so our installer can use the ports it needs:
-
-```bash
-systemctl mask --now httpd
-systemctl mask --now nginx
-```
-
-> This disables SPanel's web admin UI, but you won't need it — everything is managed via SSH after the installer runs.
 
 ### Step 3: Run the installer
 
@@ -119,19 +106,6 @@ You're in. Start inviting people by sharing your server IP.
 | 30033 | TCP | File transfer |
 | 10080 | TCP | Web Query (optional, disabled by default) |
 
-## Why Scala Hosting?
-
-| Feature | Why it matters |
-|---------|---------------|
-| **Full root access** | Required for Docker, firewall, and server configuration |
-| **KVM virtualization** | Docker runs natively — no issues like OpenVZ |
-| **Unmetered bandwidth** | No surprise bills from voice traffic |
-| **NVMe storage** | Fast database I/O |
-| **Free snapshots** | Backup before changes, roll back if needed |
-| **Scalable** | Add RAM ($3/GB) or CPU ($10/core) anytime |
-
-**Recommended plan:** [Self-Managed Build #1](https://scala.tomspark.tech/) — 2 cores, 4GB RAM, 50GB NVMe at **$19.95/mo**. TeamSpeak 6 is lightweight — even Build #1 is overkill for voice chat.
-
 ---
 
 ## After Installation
@@ -182,7 +156,7 @@ Instead of giving people a raw IP address, set up a domain name for easier conne
 
 | Type | Name | Content | Proxy status |
 |------|------|---------|-------------|
-| A | `ts` (or `@`) | Your VPS IP | **DNS only** (grey cloud) |
+| A | `ts` (or `@`) | Your server IP | **DNS only** (grey cloud) |
 
 > **The proxy must be off (grey cloud, "DNS only").** Cloudflare's proxy does not work with UDP voice traffic.
 
@@ -200,7 +174,7 @@ Players can then connect with `ts.yourdomain.com` instead of an IP address.
 
 ### SSH Security Hardening
 
-Your VPS is publicly accessible. After installation, harden SSH access to prevent brute-force attacks.
+If your server is publicly accessible (e.g. a VPS), harden SSH access to prevent brute-force attacks. If you're using Tailscale for home hosting (see below), this section is unnecessary since SSH is not publicly exposed.
 
 #### Create a non-root user
 
@@ -220,17 +194,17 @@ On your **local machine** (not the VPS):
 ssh-keygen -t ed25519 -C "your_email@example.com"
 
 # Copy your public key to the VPS
-# If your provider uses a non-standard SSH port (Scala uses 6543), add -p 6543
-ssh-copy-id -p 6543 gameadmin@YOUR_VPS_IP
+# If your provider uses a non-standard SSH port, add -p PORT_NUMBER
+ssh-copy-id gameadmin@YOUR_VPS_IP
 ```
 
 Test that key-based login works **in a separate terminal window** (keep your current session open as a fallback):
 
 ```bash
-ssh -p 6543 gameadmin@YOUR_VPS_IP
+ssh gameadmin@YOUR_VPS_IP
 ```
 
-> If your SSH is on the default port 22, omit the `-p 6543` flag.
+> If your provider uses a non-standard SSH port, add `-p PORT_NUMBER` to the command.
 
 #### Disable password authentication
 
@@ -274,11 +248,11 @@ sudo systemctl enable fail2ban
 sudo systemctl start fail2ban
 ```
 
-> **Important:** After these steps, always use `ssh -p 6543 gameadmin@YOUR_VPS_IP` to connect (omit `-p 6543` if using default port 22), then `sudo` for root commands.
+> **Important:** After these steps, always use `ssh gameadmin@YOUR_VPS_IP` to connect (add `-p PORT_NUMBER` if using a non-standard SSH port), then `sudo` for root commands.
 
 ### Automatic Security Updates
 
-Your VPS is exposed to the internet. Configure automatic security patches so you're protected even if you forget to update manually.
+If your server is exposed to the internet, configure automatic security patches so you're protected even if you forget to update manually.
 
 **Rocky/RHEL:**
 ```bash
@@ -312,13 +286,44 @@ docker compose -f /opt/teamspeak/docker-compose.yml logs --tail 50  # Recent ser
 Voice servers are frequent DDoS targets. TeamSpeak uses UDP (port 9987), which is directly exposed — Cloudflare's proxy cannot protect UDP traffic (it must be set to "DNS only").
 
 Mitigations:
-- Choose a VPS provider with built-in DDoS protection
+- **Use Tailscale for private servers** — your server IP is never publicly exposed (see [Home Hosting with Tailscale](#home-hosting-with-tailscale))
+- Choose a VPS provider with built-in DDoS protection for public servers
 - Consider DDoS mitigation services if you experience attacks
 - Monitor traffic with `iftop` or `vnstat` to spot anomalies early
 
 ### Privacy & GDPR
 
 Running a voice server collects user data including usernames, IP addresses, and connection logs. If you or your users are in the EU, you may have GDPR obligations. Consider publishing a privacy policy for your server that explains what data you collect and how long you retain it.
+
+### Home Hosting with Tailscale
+
+Instead of renting a VPS, you can run your TeamSpeak server at home. Voice chat uses very little bandwidth, making it ideal for home hosting.
+
+#### Setup
+
+1. **Install Tailscale on the host machine:**
+
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up
+```
+
+2. **Have each friend install Tailscale** on their machine from [tailscale.com/download](https://tailscale.com/download)
+
+3. **Share your tailnet with friends** — in the [Tailscale admin console](https://login.tailscale.com/admin), use the "Share" feature or send invite links
+
+4. **Friends connect using your Tailscale IP** (e.g. `100.x.y.z`) instead of a public IP — find it with `tailscale ip -4` on the server
+
+#### Why this works well for voice
+
+- Tailscale uses WireGuard under the hood — voice latency is excellent
+- No port forwarding, no firewall rules, no DDoS exposure
+- Your server IP is never publicly visible
+
+#### Limitations
+
+Tailscale Funnel does **not** support UDP, so voice traffic (TeamSpeak uses UDP on port 9987) requires all users to be on the tailnet. For public TeamSpeak servers where anyone should be able to join, a VPS with a public IP is still recommended.
+
+Tailscale is free for personal use (up to 100 devices).
 
 ---
 
@@ -533,7 +538,7 @@ Permanently destroys all data including server configuration, channels, permissi
 
 ### Requirements
 
-- **Ubuntu 22.04+**, **Debian 12+**, or **Rocky Linux 8+** on an unmanaged VPS with full root access
+- **Ubuntu 22.04+**, **Debian 12+**, or **Rocky Linux 8+** on a server (VPS, home PC, or any machine) with full root access
 - 1 GB RAM minimum (TeamSpeak 6 is very lightweight)
 - Ports 9987/udp and 30033/tcp available
 
@@ -598,4 +603,3 @@ Internet → Docker Host
 - [TeamSpeak 6 Server Docker Image](https://hub.docker.com/r/teamspeaksystems/teamspeak6-server)
 - [TeamSpeak 6 Server CONFIG.md](https://github.com/teamspeak/teamspeak6-server/blob/main/CONFIG.md)
 - [TeamSpeak Self-Hosting Guide](https://support.teamspeak.com/hc/en-us/articles/28866578414877-HOW-TO-SELF-HOST-THE-TEAMSPEAK-6-BETA-SERVER)
-- [Scala Hosting Self-Managed Linux VPS](https://scala.tomspark.tech/)
